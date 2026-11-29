@@ -7,6 +7,8 @@ No API keys, no GPU, one monthly batch.
 
 *Ulsan, Korea. A construction lot in April 2023 became about 0.2 km² of new factory roofs by April 2026. The pipeline flagged the change automatically.*
 
+> **About this project.** This is a build-in-public experiment: build something real with AI tools, share the results *and* the mistakes, and expand the parts people find useful. Progress and reactions are tracked in [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md).
+
 ---
 
 ## Why
