@@ -146,8 +146,10 @@ def export_rgb(site, month: str, path, resolution: int = 10, max_cloud: float = 
     rgb = []
     for b in ("red", "green", "blue"):
         scale, offset = _scale_offset(items[0], b)
-        refl = (ds[b].astype("float32") * scale + offset).where(ok & (ds[b] > 0))
-        rgb.append(refl.median("time").values)
+        refl_all = (ds[b].astype("float32") * scale + offset).where(ds[b] > 0)
+        clear = refl_all.where(ok).median("time")
+        # 모든 장면에서 구름으로 판정된 픽셀은 마스크 없는 중앙값으로 채움 (검은 구멍 방지)
+        rgb.append(clear.fillna(refl_all.median("time")).values)
     arr = np.stack(rgb)
     # 2~98 퍼센타일 스트레치 → uint8
     lo, hi = np.nanpercentile(arr, 2), np.nanpercentile(arr, 98)
