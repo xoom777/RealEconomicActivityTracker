@@ -8,3 +8,4 @@ pystac-client>=0.7
 odc-stac>=0.3.9
 xarray>=2023.1
 h5py>=3.9
+matplotlib>=3.8

@@ -56,8 +56,11 @@ def run(args) -> None:
                 nold = pd.concat([nold, nnew]).drop_duplicates(["site", "month"], keep="last")
                 nold.sort_values("month").to_csv(ntl_path, index=False)
 
-    (data / "aoi_sources.csv").write_text(
-        "site,source\n" + "".join(f"{k},{v}\n" for k, v in aoi_sources.items()))
+    src_path = data / "aoi_sources.csv"
+    merged = (pd.read_csv(src_path).set_index("site")["source"].to_dict()
+              if src_path.exists() else {})
+    merged.update(aoi_sources)  # 사이트별 개별 실행 시 다른 사이트 기록 보존
+    src_path.write_text("site,source\n" + "".join(f"{k},{v}\n" for k, v in merged.items()))
     build_outputs(args, sites)
 
 

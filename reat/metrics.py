@@ -34,8 +34,13 @@ def add_derived(df: pd.DataFrame, site_types: dict[str, str]) -> pd.DataFrame:
         for col, sign in comps.items():
             if col not in g or g[col].notna().sum() < 3:
                 continue
+            # 계절 보정: 태양고도·그림자 때문에 같은 땅도 겨울/여름 값이 크게 다름
+            # → 같은 달(1~12월) 다년 평균을 뺀 이상치(anomaly)로 비교
+            moy = g["month"].str[5:7]
+            anom = g[col] - g.groupby(moy)[col].transform("mean")
+            g[f"{col}_anom"] = anom
             # 3개월 이동중앙값으로 구름 잔여 노이즈 완화 후 z-score
-            sm = g[col].rolling(3, min_periods=1, center=True).median()
+            sm = anom.rolling(3, min_periods=1, center=True).median()
             z = (sm - sm.mean()) / (sm.std(ddof=0) or np.nan)
             g[f"z_{col}"] = sign * z
             zs.append(f"z_{col}")

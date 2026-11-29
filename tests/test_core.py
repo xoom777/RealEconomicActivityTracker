@@ -131,3 +131,14 @@ def test_all_sites_have_zones_inside_bbox():
         geom, src = osm.fetch_aoi(s)
         assert src == "zones"
         assert box(*s.bbox).buffer(1e-3).contains(geom), s.key
+
+
+def test_seasonality_removed_from_index():
+    months = [str(p) for p in pd.period_range("2023-01", "2026-12", freq="M")]
+    n = len(months)
+    season = np.array([np.sin(2 * np.pi * int(m[5:]) / 12) for m in months])
+    s2 = pd.DataFrame({"site": "a", "month": months, "coverage": 1.0,
+                       "bare_frac": 0.5 + 0.3 * season, "built_frac": 0.2 + 0.1 * season})
+    df = metrics.add_derived(s2, {"a": "construction"})
+    # 순수 계절 패턴만 있으면 이상치는 0 → 활동지수 신호 없음
+    assert np.nanmax(np.abs(df["bare_frac_anom"])) < 1e-9
