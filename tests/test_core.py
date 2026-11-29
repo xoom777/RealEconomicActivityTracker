@@ -91,7 +91,8 @@ def test_activity_index_and_coverage_filter():
 
 
 def test_osm_fallback_without_network(monkeypatch):
-    site = load_sites()["ulsan_mipo"]  # zones 없는 사이트
+    from dataclasses import replace
+    site = replace(load_sites()["ulsan_mipo"], zones=())  # zones 없는 경우
 
     def boom(*a, **k):
         raise ConnectionError("offline")
@@ -110,3 +111,23 @@ def test_busan_zones_used_as_aoi():
     # 야적장 3곳 합계 약 4~6 km² (위도 35° 기준 대략 환산)
     km2 = geom.area * (111.0 * 91.0)
     assert 3.0 < km2 < 7.0
+
+
+def test_cap_per_tile_keeps_every_tile():
+    class It:
+        def __init__(self, tile, cc):
+            self.properties = {"grid:code": tile, "eo:cloud_cover": cc}
+            self.id = f"S2A_{tile}_x"
+    items = [It("A", c) for c in range(10)] + [It("B", 50 + c) for c in range(10)]
+    out = sentinel2.cap_per_tile(items, 3)
+    assert len(out) == 6
+    assert {i.properties["grid:code"] for i in out} == {"A", "B"}
+    assert max(i.properties["eo:cloud_cover"] for i in out if i.properties["grid:code"] == "A") == 2
+
+
+def test_all_sites_have_zones_inside_bbox():
+    for s in load_sites().values():
+        assert s.zones, s.key
+        geom, src = osm.fetch_aoi(s)
+        assert src == "zones"
+        assert box(*s.bbox).buffer(1e-3).contains(geom), s.key

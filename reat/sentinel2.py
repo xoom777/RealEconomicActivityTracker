@@ -34,7 +34,7 @@ BANDS = ["blue", "green", "red", "nir", "swir16", "scl"]
 # SCL: 4 식생, 5 나지, 6 수면, 7 미분류 만 유효. (구름·그림자·눈·포화 제외)
 VALID_SCL = (4, 5, 6, 7)
 RESOLUTION = 20  # m. swir16 원해상도.
-MAX_SCENES = 8   # 월별 구름 적은 순 상위 N장만 사용 (궤도 중첩 지역은 월 20장 이상 → 속도)
+MAX_SCENES = 8   # MGRS 타일별·월별 구름 적은 순 상위 N장 (궤도 중첩 지역은 월 20장 이상 → 속도)
 
 
 def month_range(start: str, end: str) -> list[pd.Period]:
@@ -48,8 +48,19 @@ def search_items(bbox, start: date, end: date, max_cloud: float = 60.0):
     search = client.search(collections=[COLLECTION], bbox=list(bbox),
                            datetime=f"{start.isoformat()}/{end.isoformat()}",
                            query={"eo:cloud_cover": {"lt": max_cloud}})
-    items = sorted(search.items(), key=lambda it: it.properties.get("eo:cloud_cover", 100))
-    return items[:MAX_SCENES]
+    return cap_per_tile(list(search.items()), MAX_SCENES)
+
+
+def cap_per_tile(items, n: int):
+    """타일별로 구름 적은 순 n장. 전체에서 n장만 고르면 한 타일만 뽑혀 AOI 일부가 비는 문제 방지."""
+    by_tile: dict[str, list] = {}
+    for it in items:
+        tile = it.properties.get("grid:code") or it.properties.get("s2:mgrs_tile") or it.id.split("_")[1]
+        by_tile.setdefault(tile, []).append(it)
+    out = []
+    for group in by_tile.values():
+        out += sorted(group, key=lambda it: it.properties.get("eo:cloud_cover", 100))[:n]
+    return out
 
 
 def _scale_offset(item, asset: str) -> tuple[float, float]:
