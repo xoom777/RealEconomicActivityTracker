@@ -1,6 +1,8 @@
 # 추적 대상 사이트 목록.
 # bbox = [min_lon, min_lat, max_lon, max_lat] (WGS84)
 # type: port | industrial | construction
+# zones: 고정 분석 구역 폴리곤 [[lon,lat],...]. 있으면 OSM/bbox 대신 이 구역들의 합집합을 AOI로 사용.
+#        매달 같은 땅을 비교해야 하므로 항만 야적장처럼 경계가 명확한 곳은 zones 권장.
 # osm = true 이면 bbox 안의 OSM 산업/항만/물류 폴리곤으로 분석 영역(AOI)을 좁힘.
 #       Overpass 접속이 안 되면 bbox 전체를 AOI로 사용.
 
@@ -10,6 +12,21 @@ country = "KR"
 type = "port"
 bbox = [128.765, 35.055, 128.845, 35.105]
 osm = true
+# 2026-04 Sentinel-2 합성 영상에서 육안 지정 (야적장만, 배후단지·공사부지 제외)
+[[sites.busan_newport.zones]]
+key = "north_yard"
+name = "북측 부두 야적장"
+polygon = [[128.78472, 35.08279], [128.83299, 35.08286], [128.833, 35.07763], [128.78473, 35.07756]]
+
+[[sites.busan_newport.zones]]
+key = "south_yard"
+name = "남측 부두 야적장"
+polygon = [[128.79409, 35.06477], [128.83356, 35.07087], [128.83357, 35.06636], [128.7941, 35.06044]]
+
+[[sites.busan_newport.zones]]
+key = "west_yard"
+name = "서측 동원글로벌터미널 야적장"
+polygon = [[128.76991, 35.08204], [128.77518, 35.08205], [128.7752, 35.07186], [128.76994, 35.07185]]
 
 [sites.pyeongtaek_godeok]
 name = "평택 고덕 반도체 단지"

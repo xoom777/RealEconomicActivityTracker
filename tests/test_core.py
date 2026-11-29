@@ -91,7 +91,7 @@ def test_activity_index_and_coverage_filter():
 
 
 def test_osm_fallback_without_network(monkeypatch):
-    site = load_sites()["busan_newport"]
+    site = load_sites()["ulsan_mipo"]  # zones 없는 사이트
 
     def boom(*a, **k):
         raise ConnectionError("offline")
@@ -99,3 +99,14 @@ def test_osm_fallback_without_network(monkeypatch):
     monkeypatch.setattr(osm.requests, "post", boom)
     geom, src = osm.fetch_aoi(site)
     assert src == "bbox" and geom.equals(box(*site.bbox))
+
+
+def test_busan_zones_used_as_aoi():
+    site = load_sites()["busan_newport"]
+    assert len(site.zones) == 3
+    geom, src = osm.fetch_aoi(site)
+    assert src == "zones"
+    assert box(*site.bbox).contains(geom)
+    # 야적장 3곳 합계 약 4~6 km² (위도 35° 기준 대략 환산)
+    km2 = geom.area * (111.0 * 91.0)
+    assert 3.0 < km2 < 7.0

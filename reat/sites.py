@@ -16,6 +16,7 @@ class Site:
     type: str
     bbox: tuple[float, float, float, float]
     osm: bool = True
+    zones: tuple = ()  # ({"key","name","polygon"}, ...)
 
 
 def load_sites(path: Path | str = DEFAULT_CONFIG) -> dict[str, Site]:
@@ -27,5 +28,6 @@ def load_sites(path: Path | str = DEFAULT_CONFIG) -> dict[str, Site]:
         if len(bbox) != 4 or bbox[0] >= bbox[2] or bbox[1] >= bbox[3]:
             raise ValueError(f"{key}: bbox must be [min_lon, min_lat, max_lon, max_lat]")
         sites[key] = Site(key=key, name=s["name"], country=s["country"], type=s["type"],
-                          bbox=bbox, osm=bool(s.get("osm", True)))
+                          bbox=bbox, osm=bool(s.get("osm", True)),
+                          zones=tuple(s.get("zones", [])))
     return sites

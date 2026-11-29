@@ -76,12 +76,19 @@ def query_overpass(query: str, timeout: int = 90) -> dict | None:
     return None
 
 
+def zones_geometry(site):
+    """설정 파일의 고정 구역 폴리곤 합집합."""
+    return unary_union([Polygon(z["polygon"]) for z in site.zones])
+
+
 def fetch_aoi(site, cache_dir: Path | None = None, timeout: int = 90):
     """사이트 AOI(shapely geometry)와 출처('osm'|'bbox')를 반환.
 
     결과는 cache_dir/<site>.geojson 에 캐시한다. Overpass 실패 시 bbox 사용.
     """
     bbox_geom = box(*site.bbox)
+    if site.zones:
+        return zones_geometry(site), "zones"
     if not site.osm:
         return bbox_geom, "bbox"
     cache = Path(cache_dir) / f"{site.key}_aoi.geojson" if cache_dir else None

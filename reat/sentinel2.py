@@ -34,6 +34,7 @@ BANDS = ["blue", "green", "red", "nir", "swir16", "scl"]
 # SCL: 4 식생, 5 나지, 6 수면, 7 미분류 만 유효. (구름·그림자·눈·포화 제외)
 VALID_SCL = (4, 5, 6, 7)
 RESOLUTION = 20  # m. swir16 원해상도.
+MAX_SCENES = 8   # 월별 구름 적은 순 상위 N장만 사용 (궤도 중첩 지역은 월 20장 이상 → 속도)
 
 
 def month_range(start: str, end: str) -> list[pd.Period]:
@@ -47,7 +48,8 @@ def search_items(bbox, start: date, end: date, max_cloud: float = 60.0):
     search = client.search(collections=[COLLECTION], bbox=list(bbox),
                            datetime=f"{start.isoformat()}/{end.isoformat()}",
                            query={"eo:cloud_cover": {"lt": max_cloud}})
-    return list(search.items())
+    items = sorted(search.items(), key=lambda it: it.properties.get("eo:cloud_cover", 100))
+    return items[:MAX_SCENES]
 
 
 def _scale_offset(item, asset: str) -> tuple[float, float]:
