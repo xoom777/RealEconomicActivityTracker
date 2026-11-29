@@ -11,7 +11,13 @@ from shapely.ops import unary_union
 
 log = logging.getLogger(__name__)
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# 공용 서버는 과부하(502)·클라우드 IP 차단이 잦아 미러를 순서대로 시도
+OVERPASS_URLS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+]
+HEADERS = {"User-Agent": "reat-research/0.1"}
 
 # 사이트 유형별로 가져올 OSM 태그
 TAG_FILTERS = {
@@ -58,6 +64,18 @@ def parse_overpass(data: dict, bbox) -> MultiPolygon | Polygon | None:
     return unary_union(polys).intersection(box(*bbox))
 
 
+def query_overpass(query: str, timeout: int = 90) -> dict | None:
+    for url in OVERPASS_URLS:
+        try:
+            r = requests.post(url, data={"data": query}, timeout=timeout, headers=HEADERS)
+            if r.ok and r.text.lstrip().startswith("{"):
+                return r.json()
+            log.warning("Overpass %s → HTTP %s", url, r.status_code)
+        except Exception as e:
+            log.warning("Overpass %s → %s", url, e)
+    return None
+
+
 def fetch_aoi(site, cache_dir: Path | None = None, timeout: int = 90):
     """사이트 AOI(shapely geometry)와 출처('osm'|'bbox')를 반환.
 
@@ -70,14 +88,11 @@ def fetch_aoi(site, cache_dir: Path | None = None, timeout: int = 90):
     if cache and cache.exists():
         gj = json.loads(cache.read_text())
         return shape(gj["geometry"]), gj["properties"]["source"]
-    try:
-        r = requests.post(OVERPASS_URL, data={"data": build_query(site.bbox, site.type)},
-                          timeout=timeout)
-        r.raise_for_status()
-        geom = parse_overpass(r.json(), site.bbox)
-    except Exception as e:  # 네트워크/파싱 실패 → bbox 사용
-        log.warning("Overpass 실패(%s): bbox를 AOI로 사용 — %s", site.key, e)
+    data = query_overpass(build_query(site.bbox, site.type), timeout)
+    if data is None:
+        log.warning("Overpass 전 미러 실패(%s): bbox를 AOI로 사용", site.key)
         return bbox_geom, "bbox"
+    geom = parse_overpass(data, site.bbox)
     if geom is None or geom.is_empty or geom.area < 0.02 * bbox_geom.area:
         log.warning("OSM 폴리곤이 없거나 너무 작음(%s): bbox 사용", site.key)
         return bbox_geom, "bbox"
