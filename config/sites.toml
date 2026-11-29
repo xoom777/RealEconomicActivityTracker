@@ -1,0 +1,33 @@
+# 추적 대상 사이트 목록.
+# bbox = [min_lon, min_lat, max_lon, max_lat] (WGS84)
+# type: port | industrial | construction
+# osm = true 이면 bbox 안의 OSM 산업/항만/물류 폴리곤으로 분석 영역(AOI)을 좁힘.
+#       Overpass 접속이 안 되면 bbox 전체를 AOI로 사용.
+
+[sites.busan_newport]
+name = "부산항 신항"
+country = "KR"
+type = "port"
+bbox = [128.765, 35.055, 128.845, 35.105]
+osm = true
+
+[sites.pyeongtaek_godeok]
+name = "평택 고덕 반도체 단지"
+country = "KR"
+type = "construction"
+bbox = [127.035, 37.005, 127.085, 37.045]
+osm = true
+
+[sites.ulsan_mipo]
+name = "울산 미포·온산 국가산단"
+country = "KR"
+type = "industrial"
+bbox = [129.300, 35.420, 129.420, 35.560]
+osm = true
+
+[sites.taylor_tx]
+name = "Taylor, TX 반도체 공장 부지"
+country = "US"
+type = "construction"
+bbox = [-97.500, 30.590, -97.430, 30.640]
+osm = true

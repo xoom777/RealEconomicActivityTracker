@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+data/raw/h5/
+*.tif
+.ipynb_checkpoints/
+.env
